@@ -223,7 +223,7 @@ export function createOrb3D(canvas, { target, reduced = false, onFrame = null, f
 
     // where
     const tg = target();
-    if (!pos) pos = { ...tg };
+    if (!pos) { pos = { ...tg }; lastKey = tg.key; }
     if (tg.key !== lastKey) { from = { ...pos }; fromAt = now; lastKey = tg.key; }
     const p = from && !reduced ? Math.min(1, (now - fromAt) / 800) : 1;
     const e = easeIO(p);
@@ -244,8 +244,8 @@ export function createOrb3D(canvas, { target, reduced = false, onFrame = null, f
     const ct = [...coreRgb(s.center), ...coreRgb(s.edge), s.brightness * INK.coreBoost, s.swirl, s.spread];
     approach(col, ct, reduced ? 1 : 1 - Math.exp(-dt / 0.14));
     let gx = 0, gy = 0;
-    // What it looks at: a held point, else what the current section is about, else the cursor.
-    const look = hold || (s.gaze ? null : (focus && focus()) || pointer);
+    // What it looks at: centered while docked in the hero pill, else a held point, section focus, or cursor.
+    const look = tg.inPill ? null : (hold || (s.gaze ? null : (focus && focus()) || pointer));
     if (s.gaze && !hold) { gx = s.gaze.x; gy = s.gaze.y; }
     else if (look) {
       const dx = look.x - pos.x, dy = look.y - pos.y;
@@ -281,6 +281,8 @@ export function createOrb3D(canvas, { target, reduced = false, onFrame = null, f
     // Pebble only while docked into the screen edge; round everywhere else, so the flat side never faces you.
     const flatTo = tg.docked ? 1 : 0;
     bodyU.uFlat.value += (flatTo - bodyU.uFlat.value) * (reduced ? 1 : 1 - Math.exp(-dt / 0.12));
+    const shadowTo = tg.inPill ? 0 : SHELL.shadowOpacity;
+    shadowU.uOpacity.value += (shadowTo - shadowU.uOpacity.value) * (reduced ? 1 : 1 - Math.exp(-dt / 0.12));
     shadow.scale.set(1 - 0.04 * breathe, 1 - 0.04 * breathe, 1);
 
     renderer.render(scene, camera);

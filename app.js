@@ -1,5 +1,5 @@
 // Aside website. Every answer on this page is prewritten for the demo.
-import { createOrb3D, hasWebGL2 } from "./orb3d.js?v=27";
+import { createOrb3D, hasWebGL2 } from "./orb3d.js?v=29";
 import { person } from "./cast.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -10,14 +10,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 60
 /* =================== The orb: one orb, moving between slots =================== */
 
 let out = false;
-const slotEls = { desk: $("#slotHero"), trySlot: $("#slotTry"), close: $("#slotClose") };
-// It lives at the right edge of the page, the way it lives at the right edge of Windows. It steps into
-// the demo desktop, sits beside the Real moments panel, and rises at the end of the page.
+let inPill = null;
+const heroPill = $("#heroPill");
+const slotEls = { pill: $("#pillOrb"), desk: $("#slotHero"), trySlot: $("#slotTry"), close: $("#slotClose") };
+// It starts inside the hero's "Ask Aside" pill, pops out to the right edge as you scroll down,
+// steps into the demo desktop, sits beside the Real moments panel, and rises at the end of the page.
+function setInPill(v) {
+  if (inPill === v) return;
+  const was = inPill;
+  inPill = v;
+  if (heroPill) heroPill.classList.toggle("is-empty", !v);
+  if (dock) dock.classList.toggle("is-hidden", v);
+  if (was === true && !v && section === "top") Orb.setMood("idle");
+}
 function target() {
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  const pr = slotEls.pill && slotEls.pill.getBoundingClientRect();
+  const wantPill = !!(pr && pr.width && pr.bottom > (inPill === true ? 0 : 24) && pr.top < vh);
+  setInPill(wantPill);
+  if (wantPill) {
+    const size = Math.min(pr.width, pr.height);
+    return { key: "pill", x: pr.left + pr.width / 2, y: pr.top + pr.height / 2, size, inPill: true };
+  }
+
   const s = slotEls.desk.getBoundingClientRect();
   const sy = s.top + s.height / 2;
-  if (s.width && sy > vh * 0.12 && sy < vh * 0.88) return { key: "desk", x: s.left + s.width / 2, y: sy, size: s.width };
+  if (s.width && sy > vh * 0.12 && sy < vh * 0.80) return { key: "desk", x: s.left + s.width / 2, y: sy, size: s.width };
 
   const ts = slotEls.trySlot && slotEls.trySlot.getBoundingClientRect();
   if (ts && ts.width) {
@@ -75,11 +93,19 @@ if (hasWebGL2()) {
   try { gl = createOrb3D($("#orbCanvas"), { target, reduced, onFrame, focus, look: "paper" }); } catch (e) { console.warn("3D orb unavailable, using the CSS orb", e); gl = null; }
 }
 const cloneOrb = (into) => { const c = cssOrb.cloneNode(true); c.removeAttribute("id"); into.append(c); return c; };
+let pillCssOrb = null;
 if (!gl) {
   document.documentElement.classList.add("no-gl");
-  // Static copies of the CSS orb fill the big slots.
+  // Static copies of the CSS orb fill the slots.
+  pillCssOrb = cloneOrb(slotEls.pill);
   cloneOrb(slotEls.close);
   if (slotEls.trySlot) cloneOrb(slotEls.trySlot);
+  const syncNoGlPill = () => {
+    const pr = slotEls.pill && slotEls.pill.getBoundingClientRect();
+    setInPill(!!(pr && pr.width && pr.bottom > 0));
+  };
+  syncNoGlPill();
+  addEventListener("scroll", syncNoGlPill, { passive: true });
 }
 // The cast (cast.js): the same three people on the cards, in the race and in the film.
 function drawCast(el, face) { el.innerHTML = person(el.dataset.who, face || el.dataset.face); }
@@ -182,7 +208,7 @@ let heroIdx = 0;
 const step = async (tok, ms) => { await sleep(ms); if (tok.dead || !heroVisible) { tok.dead = true; throw tok; } };
 // The hero only drives the orb while the hero is what you're looking at.
 const HeroOrb = {
-  setMood: (m) => { if (section === "top" || section === "work") Orb.setMood(m); },
+  setMood: (m) => { if (section === "work") Orb.setMood(m); },
   hold: (p) => { if (section === "work") Orb.hold(p); },
 };
 const phaseEls = $$("#phases li");
@@ -727,21 +753,96 @@ if (!reduced) {
 
 /* =================== Hero: the orb is pleased when you reach for the download =================== */
 
-// The headline's pill is the product in miniature: a tiny orb that goes through one question's moods.
-const pillOrb = cloneOrb($("#pillOrb"));
-paintCssOrb(pillOrb, "idle");
+// While the orb sits inside the headline's "Ask Aside" pill, it gently cycles through moods.
+// Hovering the pill or the download button takes over immediately; scrolling pops it out to the side.
+let heroHover = false;
+const setHeroMood = (m) => {
+  if (gl) Orb.setMood(m);
+  else if (pillCssOrb) paintCssOrb(pillCssOrb, m);
+};
 (async () => {
   if (reduced) return;
-  const beats = [["idle", 2200], ["curious", 1200], ["thinking", 1400], ["happy", 2000]];
+  const beats = [["idle", 2600], ["curious", 1400], ["thinking", 1400], ["happy", 2000]];
   for (let i = 0; ; i = (i + 1) % beats.length) {
-    paintCssOrb(pillOrb, beats[i][0]);
+    if (inPill && !heroHover && section === "top") setHeroMood(beats[i][0]);
     await new Promise((r) => setTimeout(r, beats[i][1]));
   }
 })();
 
 const heroDl = $("#heroDl");
-heroDl.addEventListener("pointerenter", () => { if (section === "top") Orb.setMood("happy"); });
-heroDl.addEventListener("pointerleave", () => { if (section === "top") Orb.setMood("idle"); });
+heroDl.addEventListener("pointerenter", () => { heroHover = true; if (section === "top") setHeroMood("happy"); });
+heroDl.addEventListener("pointerleave", () => { heroHover = false; if (section === "top") setHeroMood("idle"); });
+if (heroPill) {
+  heroPill.addEventListener("pointerenter", () => { heroHover = true; if (inPill && section === "top") setHeroMood("curious"); });
+  heroPill.addEventListener("pointerleave", () => { heroHover = false; if (inPill && section === "top") setHeroMood("idle"); });
+}
+
+// Rolling trigger keycap in the hero lede: one tactile key that cycles real shortcuts and a dry wink.
+const triggerKey = $("#triggerKey");
+if (triggerKey) {
+  const vp = $(".key__viewport", triggerKey);
+  const TRIGGERS = [
+    { label: "Alt + M5", ms: 2600 },
+    { label: "Ctrl + Space", ms: 2000 },
+    { label: "Mid Click", ms: 2000 },
+    { label: "Alt + Q", ms: 1900 },
+    { label: "even Scroll Lock", ms: 2500, wink: true },
+    { label: "just not Left Click", ms: 2800, wink: true },
+  ];
+  const measureLabel = (text) => {
+    const s = document.createElement("span");
+    s.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;white-space:nowrap;font:500 14px var(--font);";
+    s.textContent = text;
+    document.body.append(s);
+    const w = Math.ceil(s.getBoundingClientRect().width) + 24;
+    s.remove();
+    return w;
+  };
+  let widths = TRIGGERS.map((t) => measureLabel(t.label));
+  let idx = 0, pausedKey = false, timer = 0;
+  const setWidth = (i) => { triggerKey.style.width = widths[i] + "px"; };
+  setWidth(0);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      widths = TRIGGERS.map((t) => measureLabel(t.label));
+      setWidth(idx);
+    });
+  }
+  const rollTo = (nextIdx) => {
+    const prev = $(".key__item.is-current", vp);
+    const t = TRIGGERS[nextIdx];
+    const el = document.createElement("span");
+    el.className = "key__item is-enter" + (t.wink ? " is-wink" : "");
+    el.textContent = t.label;
+    vp.append(el);
+    setWidth(nextIdx);
+    void el.offsetWidth;
+    if (prev) {
+      prev.classList.remove("is-current");
+      prev.classList.add("is-exit");
+      setTimeout(() => prev.remove(), 460);
+    }
+    el.classList.remove("is-enter");
+    el.classList.add("is-current");
+    idx = nextIdx;
+  };
+  const scheduleRoll = () => {
+    clearTimeout(timer);
+    if (reduced || pausedKey) return;
+    timer = setTimeout(() => {
+      if (!pausedKey && !document.hidden) rollTo((idx + 1) % TRIGGERS.length);
+      scheduleRoll();
+    }, TRIGGERS[idx].ms);
+  };
+  triggerKey.addEventListener("pointerenter", () => { pausedKey = true; clearTimeout(timer); });
+  triggerKey.addEventListener("pointerleave", () => { pausedKey = false; scheduleRoll(); });
+  triggerKey.addEventListener("click", () => {
+    rollTo((idx + 1) % TRIGGERS.length);
+    if (!pausedKey) scheduleRoll();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !pausedKey) scheduleRoll(); });
+  scheduleRoll();
+}
 
 // The finale: the orb has risen and simply enjoys it, happy, its eyes following your cursor.
 // Its own observer, so a jump straight to the end (End key, a footer link) still lands on a happy orb.
