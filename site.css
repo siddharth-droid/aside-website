@@ -135,7 +135,7 @@ main > section { position: relative; padding: var(--sec) 0; }
 
 /* ---------- The orb (3D canvas over the page) ---------- */
 
-.orb-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+.orb-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 45; }
 .orb-light { position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; border-radius: 50%; --light: 245, 167, 66; background: radial-gradient(closest-side, rgba(var(--light), 0.18), rgba(var(--light), 0.05) 45%, transparent 72%); will-change: transform; transition: opacity 500ms; }
 main { position: relative; z-index: 2; }
 .no-gl .orb-light, .no-gl .orb-canvas { display: none; }
@@ -410,7 +410,7 @@ button.app__item, .app__dropitem, .app__formats button { cursor: pointer; }
 .halo__label { position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; padding: 5px 11px 5px 6px; border-radius: 14px; background: #111214; color: #f4f4f5; font: 12.5px var(--ui); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 14px -4px rgba(0, 0, 0, 0.6); }
 .halo--left .halo__label { left: 0; translate: 0 0; }
 .halo__label b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--amber); color: #1b1305; font-size: 11px; font-weight: 700; }
-.spark-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 46; overflow: visible; }
+.spark-layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 46; overflow: visible; }
 #spark { fill: #fff; opacity: 0; filter: drop-shadow(0 0 4px #ffd27a) drop-shadow(0 0 10px #f5a742); }
 
 /* ---------- 6. Show me (Signal) ---------- */

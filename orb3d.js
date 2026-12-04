@@ -189,12 +189,14 @@ export function createOrb3D(canvas, { target, reduced = false, onFrame = null, f
   let pos = null;
   let from = null, fromAt = 0, lastKey = null;
 
+  let vw = 0, vh = 0;
   function resize() {
-    const w = innerWidth, h = innerHeight;
+    vw = document.documentElement.clientWidth || innerWidth;
+    vh = document.documentElement.clientHeight || innerHeight;
     renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.position.set(0, 0, (h / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+    renderer.setSize(vw, vh, false);
+    camera.aspect = vw / vh;
+    camera.position.set(0, 0, (vh / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
     camera.updateProjectionMatrix();
   }
   resize();
@@ -229,10 +231,13 @@ export function createOrb3D(canvas, { target, reduced = false, onFrame = null, f
     pos.y = from ? from.y + (tg.y - from.y) * e : tg.y;
     pos.size = from ? from.size + (tg.size - from.size) * e : tg.size;
     if (p >= 1) from = null;
+    const cw = document.documentElement.clientWidth || innerWidth;
+    const ch = document.documentElement.clientHeight || innerHeight;
+    if (cw !== vw || ch !== vh) resize();
     const r = pos.size / 2;
-    root.position.set(pos.x - innerWidth / 2, innerHeight / 2 - pos.y, 0);
+    root.position.set(pos.x - vw / 2, vh / 2 - pos.y, 0);
     root.scale.setScalar(r);
-    root.visible = tg.visible !== false && pos.y > -pos.size * 2 && pos.y < innerHeight + pos.size * 2;
+    root.visible = tg.visible !== false && pos.y > -pos.size * 2 && pos.y < vh + pos.size * 2;
 
     // how it feels
     const s = MOOD[mood];

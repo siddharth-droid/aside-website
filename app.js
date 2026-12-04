@@ -1,5 +1,5 @@
 // Aside website. Every answer on this page is prewritten for the demo.
-import { createOrb3D, hasWebGL2 } from "./orb3d.js?v=26";
+import { createOrb3D, hasWebGL2 } from "./orb3d.js?v=27";
 import { person } from "./cast.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,7 +14,7 @@ const slotEls = { desk: $("#slotHero"), trySlot: $("#slotTry"), close: $("#slotC
 // It lives at the right edge of the page, the way it lives at the right edge of Windows. It steps into
 // the demo desktop, sits beside the Real moments panel, and rises at the end of the page.
 function target() {
-  const vw = innerWidth, vh = innerHeight;
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
   const s = slotEls.desk.getBoundingClientRect();
   const sy = s.top + s.height / 2;
   if (s.width && sy > vh * 0.12 && sy < vh * 0.88) return { key: "desk", x: s.left + s.width / 2, y: sy, size: s.width };
@@ -70,7 +70,7 @@ if (hasWebGL2()) {
     const el = f && f();
     if (!el) return null;
     const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: Math.min(Math.max(r.top + r.height / 2, 80), innerHeight - 80) };
+    return { x: r.left + r.width / 2, y: Math.min(Math.max(r.top + r.height / 2, 80), document.documentElement.clientHeight - 80) };
   };
   try { gl = createOrb3D($("#orbCanvas"), { target, reduced, onFrame, focus, look: "paper" }); } catch (e) { console.warn("3D orb unavailable, using the CSS orb", e); gl = null; }
 }
@@ -112,7 +112,7 @@ const Orb = {
   setOut(v) { out = v && innerWidth >= 1240; dock.classList.toggle("is-out", out); },
   hold(pt) { if (gl) gl.holdGaze(pt); },
   center() {
-    if (gl) return gl.center() || { x: innerWidth, y: innerHeight / 2 };
+    if (gl) return gl.center() || { x: document.documentElement.clientWidth, y: document.documentElement.clientHeight / 2 };
     const r = dock.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   },
@@ -810,7 +810,7 @@ function flySpark(x1, y1) {
     const x0 = c.x - (c.size || 64) * 0.3, y0 = c.y;
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     const bow = Math.min(90, Math.hypot(x1 - x0, y1 - y0) * 0.18) * (y1 >= y0 ? 1 : -1);
-    sparkLayer.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
+    sparkLayer.setAttribute("viewBox", `0 0 ${document.documentElement.clientWidth} ${document.documentElement.clientHeight}`);
     sparkPath.setAttribute("d", `M${x0} ${y0} Q${mx} ${my + bow} ${x1} ${y1}`);
     const len = sparkPath.getTotalLength(), t0 = performance.now();
     spark.style.opacity = 1;
